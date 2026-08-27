@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>轴封控制台</title>
+<style>
+body { font-family: "Microsoft YaHei", sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+header { background: #16324f; color: #fff; padding: 14px 22px; }
+header h1 { margin: 0; font-size: 20px; }
+nav a { color: #cfe3f7; margin-right: 18px; text-decoration: none; }
+main { padding: 22px; max-width: 960px; margin: 0 auto; }
+.card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #dde3ea; padding: 7px 10px; text-align: left; font-size: 14px; }
+th { background: #eef2f6; }
+.ok { color: #1d7a4d; }
+.bad { color: #b3261e; }
+.status { font-size: 18px; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <h1>高炉煤气余压发电站 · 轴封控制台</h1>
+  <nav>
+    <a href="/pages/turbine.html">透平</a>
+    <a href="/pages/grid.html">并网</a>
+    <a href="/pages/seal.html">轴封</a>
+    <a href="/pages/alarms.html">告警</a>
+  </nav>
+</header>
+<main>
+  <div class="card">
+    <h2>1号机组轴封与盘车</h2>
+    <table>
+      <tr><th>轴封供气</th><td id="gasText" class="status">-</td></tr>
+      <tr><th>供气压力</th><td id="pressureText">-</td></tr>
+      <tr><th>盘车状态</th><td id="turningText">-</td></tr>
+      <tr><th>轴封投运顺序</th><td>先送轴封供气，再投入盘车；停运时先停盘车，后停轴封</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>说明</h3>
+    <p>轴封供气未建立时不允许投入盘车，防止高炉煤气沿轴封漏入轴承箱污染油质。</p>
+  </div>
+</main>
+<script>
+const UNIT = "trt1";
+async function load() {
+  const res = await fetch("/api/units/" + UNIT + "/state");
+  const body = await res.json();
+  const d = body.data;
+  const gas = document.getElementById("gasText");
+  gas.textContent = d.seal_gas_ready ? "已供气" : "未供气";
+  gas.className = "status " + (d.seal_gas_ready ? "ok" : "bad");
+  document.getElementById("pressureText").textContent = "0.05 MPa";
+  const turning = document.getElementById("turningText");
+  turning.textContent = d.turning ? "投入" : "退出";
+  turning.className = d.seal_gas_ready && d.turning ? "ok" : "";
+}
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>
