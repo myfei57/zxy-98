@@ -47,8 +47,15 @@ func (s *Service) Open(unit domain.UnitID) error {
 	if s.lube == nil {
 		return domain.ErrLubeNotReady
 	}
+	// 导叶开启联锁：润滑油压必须既建立（live）又落盘（durable）。
+	// 只看内存的 PressureOK 会被启动流程塞入的瞬时假值骗过，导致
+	// 油压尚未真正建立就放开导叶、透平干转烧瓦。落盘记录才是油泵
+	// 已经把压力顶起来的可靠证据。
 	if !s.lube.PressureOK(unit.String()) {
 		return domain.ErrLubeNotReady
+	}
+	if !s.lube.Durable(unit.String()) {
+		return domain.ErrLubeNotDurable
 	}
 	if s.locked[unit] {
 		return domain.ErrVaneLocked

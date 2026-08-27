@@ -252,7 +252,13 @@ func (s *Server) startUnit(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, envelope{OK: false, Err: err.Error()})
 		return
 	}
-	_ = s.lube.ReportPressure(id, 0.32)
+	// 启动前置条件：润滑油压必须由现场油泵真正建立并落盘，
+	// 不得在此自行塞入瞬时假值骗过导叶联锁——否则油压未建立即放开
+	// 导叶，透平会干转烧瓦。此处只校验，不伪造。
+	if !s.lube.PressureOK(id) || !s.lube.Durable(id) {
+		writeJSON(w, http.StatusConflict, envelope{OK: false, Err: domain.ErrLubeNotReady.Error()})
+		return
+	}
 	if err := s.seal.SupplyGas(id); err != nil {
 		writeJSON(w, http.StatusConflict, envelope{OK: false, Err: err.Error()})
 		return

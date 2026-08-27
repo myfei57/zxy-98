@@ -54,6 +54,9 @@ func main() {
 	gr := grid.NewService(st, au)
 
 	for _, unit := range plant.List() {
+		// lube 油压先恢复，确保 guide.Restore 内部读取落盘记录时数据已就位，
+		// 也让重启后内存 PressureOK 与盘上 Durable 保持一致。
+		_ = lu.Restore(unit.ID.String())
 		_ = gd.Restore(unit.ID)
 		_ = sc.Restore(unit.ID.String())
 		_ = se.Restore(unit.ID.String())
