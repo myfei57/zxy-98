@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>并网控制台</title>
+<style>
+body { font-family: "Microsoft YaHei", sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+header { background: #16324f; color: #fff; padding: 14px 22px; }
+header h1 { margin: 0; font-size: 20px; }
+nav a { color: #cfe3f7; margin-right: 18px; text-decoration: none; }
+main { padding: 22px; max-width: 960px; margin: 0 auto; }
+.card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #dde3ea; padding: 7px 10px; text-align: left; font-size: 14px; }
+th { background: #eef2f6; }
+button { background: #16324f; color: #fff; border: 0; border-radius: 5px; padding: 8px 16px; cursor: pointer; margin-right: 10px; }
+.warn { background: #b3261e; }
+.ok { color: #1d7a4d; }
+.bad { color: #b3261e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>高炉煤气余压发电站 · 并网控制台</h1>
+  <nav>
+    <a href="/pages/turbine.html">透平</a>
+    <a href="/pages/grid.html">并网</a>
+    <a href="/pages/seal.html">轴封</a>
+    <a href="/pages/alarms.html">告警</a>
+  </nav>
+</header>
+<main>
+  <div class="card">
+    <h2>1号机组并网状态</h2>
+    <table>
+      <tr><th>断路器</th><td id="breakerText">-</td></tr>
+      <tr><th>转速</th><td id="speedText">-</td></tr>
+      <tr><th>同步窗口</th><td id="windowText">-</td></tr>
+      <tr><th>母线电压</th><td id="voltageText">-</td></tr>
+      <tr><th>电网频率</th><td id="freqText">-</td></tr>
+      <tr><th>有功负荷</th><td id="loadText">-</td></tr>
+      <tr><th>导叶开度</th><td id="openingText">-</td></tr>
+    </table>
+    <p>
+      <button onclick="action('start')">升速并网</button>
+      <button onclick="action('stop')">解列停运</button>
+      <button onclick="action('shed')">模拟甩负荷</button>
+      <button class="warn" onclick="action('trip')">模拟跳闸</button>
+    </p>
+  </div>
+  <div class="card">
+    <h3>并网要求</h3>
+    <p>转速进入同步窗口后断路器才允许合闸；甩负荷时旁通阀先打开、导叶再跟进泄放；跳闸后导叶必须立即跟进泄放防止飞车。</p>
+  </div>
+</main>
+<script>
+const UNIT = "trt1";
+async function load() {
+  const res = await fetch("/api/units/" + UNIT + "/state");
+  const body = await res.json();
+  const d = body.data;
+  document.getElementById("breakerText").textContent = d.breaker_closed ? "合闸" : "分闸";
+  document.getElementById("speedText").textContent = Math.round(d.speed) + " rpm";
+  document.getElementById("windowText").textContent = "额定转速附近 ±1%";
+  document.getElementById("voltageText").textContent = "10.5 kV";
+  document.getElementById("freqText").textContent = "50.0 Hz";
+  document.getElementById("loadText").textContent = d.breaker_closed ? "18.0 MW" : "0 MW";
+  document.getElementById("openingText").textContent = Math.round(d.opening * 100) + "%";
+}
+async function action(kind) {
+  const res = await fetch("/api/units/" + UNIT + "/" + kind, { method: "POST" });
+  const body = await res.json();
+  if (!body.ok) { alert("操作失败：" + (body.error || "未知错误")); }
+  load();
+}
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>
