@@ -14,6 +14,10 @@ func (s *Service) StartTurning(unit domain.UnitID) error {
 	if s.seal == nil {
 		return domain.ErrSealNotReady
 	}
+	// 轴封供气必须先建立，否则盘车转动时煤气会顺轴封漏入轴承箱污染润滑油。
+	if !s.seal.Supplied(unit.String()) {
+		return domain.ErrSealNotReady
+	}
 	s.mu.Lock()
 	s.turning[unit] = true
 	s.mu.Unlock()
