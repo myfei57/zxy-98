@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>透平控制台</title>
+<style>
+body { font-family: "Microsoft YaHei", sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+header { background: #16324f; color: #fff; padding: 14px 22px; }
+header h1 { margin: 0; font-size: 20px; }
+nav a { color: #cfe3f7; margin-right: 18px; text-decoration: none; }
+main { padding: 22px; max-width: 960px; margin: 0 auto; }
+.card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; }
+.meter { flex: 1; min-width: 200px; }
+.meter h3 { margin: 0 0 8px; font-size: 14px; color: #555; }
+.bar { background: #e4e9ef; border-radius: 6px; height: 18px; overflow: hidden; }
+.bar > div { background: #2f9e6e; height: 100%; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #dde3ea; padding: 7px 10px; text-align: left; font-size: 14px; }
+th { background: #eef2f6; }
+.ok { color: #1d7a4d; }
+.bad { color: #b3261e; }
+button { background: #16324f; color: #fff; border: 0; border-radius: 5px; padding: 8px 16px; cursor: pointer; }
+button:disabled { background: #9aa8b5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>高炉煤气余压发电站 · 透平控制台</h1>
+  <nav>
+    <a href="/pages/turbine.html">透平</a>
+    <a href="/pages/grid.html">并网</a>
+    <a href="/pages/seal.html">轴封</a>
+    <a href="/pages/alarms.html">告警</a>
+  </nav>
+</header>
+<main>
+  <div class="card">
+    <h2 id="unitName">1号高炉煤气余压透平</h2>
+    <div class="row">
+      <div class="meter">
+        <h3>转速</h3>
+        <div class="bar"><div id="speedBar" style="width:0%"></div></div>
+        <p id="speedText">0 rpm</p>
+      </div>
+      <div class="meter">
+        <h3>导叶开度</h3>
+        <div class="bar"><div id="openingBar" style="width:0%"></div></div>
+        <p id="openingText">0%</p>
+      </div>
+      <div class="meter">
+        <h3>润滑油压</h3>
+        <div class="bar"><div id="pressureBar" style="width:0%"></div></div>
+        <p id="pressureText">0 MPa</p>
+      </div>
+    </div>
+    <p>运行状态：<strong id="stateText">-</strong>　断路器：<span id="breakerText">-</span>　盘车：<span id="turningText">-</span></p>
+  </div>
+  <div class="card">
+    <h3>运行事件</h3>
+    <table>
+      <thead><tr><th>时间</th><th>类型</th><th>内容</th></tr></thead>
+      <tbody id="eventsBody"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+const UNIT = "trt1";
+async function load() {
+  const res = await fetch("/api/units/" + UNIT + "/state");
+  const body = await res.json();
+  const d = body.data;
+  document.getElementById("unitName").textContent = d.name;
+  document.getElementById("stateText").textContent = d.state + "(" + (d.state === 2 ? "运行" : d.state === 3 ? "跳闸" : d.state === 0 ? "停机" : "过渡") + ")";
+  const pct = Math.min(100, d.speed / 3000 * 100);
+  document.getElementById("speedBar").style.width = pct + "%";
+  document.getElementById("speedText").textContent = Math.round(d.speed) + " rpm";
+  document.getElementById("openingBar").style.width = Math.min(100, d.opening * 100) + "%";
+  document.getElementById("openingText").textContent = Math.round(d.opening * 100) + "%";
+  document.getElementById("pressureBar").style.width = Math.min(100, d.pressure / 0.4 * 100) + "%";
+  document.getElementById("pressureText").textContent = d.pressure.toFixed(2) + " MPa";
+  document.getElementById("breakerText").textContent = d.breaker_closed ? "合闸" : "分闸";
+  document.getElementById("turningText").textContent = d.turning ? "投入" : "退出";
+  const eres = await fetch("/api/units/" + UNIT + "/events");
+  const ebody = await eres.json();
+  const rows = (ebody.data || []).map(e =>
+    "<tr><td>" + e.at + "</td><td>" + e.kind + "</td><td>" + e.message + "</td></tr>"
+  ).join("");
+  document.getElementById("eventsBody").innerHTML = rows;
+}
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>
