@@ -11,6 +11,10 @@ func (s *Service) CloseBreaker(unit string, speed float64) error {
 	if s.governor == nil {
 		return domain.ErrSpeedOutsideSync
 	}
+	// 并网合闸必须等转速进入同步窗口，避免带转速差冲击电网。
+	if !s.InsideWindow(unit, speed) {
+		return domain.ErrSpeedOutsideSync
+	}
 	if err := s.SetBreaker(unit, true); err != nil {
 		return err
 	}
