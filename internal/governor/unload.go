@@ -20,10 +20,6 @@ func (s *Service) ShedLoad(unit string) error {
 	return s.guide.Unload(domain.UnitID(unit))
 }
 
-func (s *Service) UnloadOnTrip(unit string) error {
-	return nil
-}
-
 func (s *Service) ShedDescription(unit string) string {
 	return fmt.Sprintf("shed sequence for %s", unit)
 }
