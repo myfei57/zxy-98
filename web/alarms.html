@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>告警中心</title>
+<style>
+body { font-family: "Microsoft YaHei", sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+header { background: #16324f; color: #fff; padding: 14px 22px; }
+header h1 { margin: 0; font-size: 20px; }
+nav a { color: #cfe3f7; margin-right: 18px; text-decoration: none; }
+main { padding: 22px; max-width: 960px; margin: 0 auto; }
+.card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #dde3ea; padding: 7px 10px; text-align: left; font-size: 14px; }
+th { background: #eef2f6; }
+.none { color: #1d7a4d; font-weight: bold; }
+.alarm { color: #b3261e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>高炉煤气余压发电站 · 告警中心</h1>
+  <nav>
+    <a href="/pages/turbine.html">透平</a>
+    <a href="/pages/grid.html">并网</a>
+    <a href="/pages/seal.html">轴封</a>
+    <a href="/pages/alarms.html">告警</a>
+  </nav>
+</header>
+<main>
+  <div class="card">
+    <h2>当前告警</h2>
+    <table>
+      <thead><tr><th>机组</th><th>编码</th><th>内容</th><th>时间</th></tr></thead>
+      <tbody id="alarmBody"></tbody>
+    </table>
+    <p id="noneText" class="none">当前无告警</p>
+  </div>
+  <div class="card">
+    <h3>联锁说明</h3>
+    <p>除尘压差高联锁动作后必须完成清灰且压差恢复才自动解锁；旁通阀压力闩锁在压力恢复后自动解除，保证下一次甩负荷可用。</p>
+  </div>
+</main>
+<script>
+async function load() {
+  const res = await fetch("/api/alarms");
+  const body = await res.json();
+  const alarms = body.data || [];
+  const rows = alarms.map(a =>
+    "<tr><td>" + a.unit + "</td><td class=\"alarm\">" + a.code + "</td><td>" + a.message + "</td><td>" + a.at + "</td></tr>"
+  ).join("");
+  document.getElementById("alarmBody").innerHTML = rows;
+  document.getElementById("noneText").style.display = alarms.length ? "none" : "";
+}
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>
